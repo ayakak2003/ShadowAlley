@@ -5,16 +5,26 @@ public class EnemyAI : MonoBehaviour
     private Animator anim;
     private Transform player;
 
-    [Header("Movement Settings")]
+    [Header("Movement & Attack Settings")]
     public float runSpeed = 3f;
     public float walkSpeed = 1.5f;
-    public float stoppingDistance = 2f; // المسافة اللي بيتحول عندها من الركض للمشي (WalkLeft)
+    public float stoppingDistance = 2.5f;
+    public float attackDistance = 1.5f;
+    
+    private float attackCooldown = 2f;
+    private float lastAttackTime;
+    
+    private int attackIndex = 0; // للتبديل بين الضربات بالترتيب
 
     void Start()
     {
         anim = GetComponent<Animator>();
+        if (anim == null)
+        {
+            anim = gameObject.AddComponent<Animator>();
+        }
         
-        // البحث عن اللاعب تلقائياً باستخدام الـ Tag
+        // البحث عن اللاعب عبر الـ Tag
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
@@ -22,7 +32,7 @@ public class EnemyAI : MonoBehaviour
         }
         else
         {
-            Debug.LogError("الرجاء تأكد من إعطاء اللاعب Tag باسم Player!");
+            Debug.LogError("الرجاء التأكد من إعطاء اللاعب Tag باسم Player!");
         }
     }
 
@@ -30,37 +40,46 @@ public class EnemyAI : MonoBehaviour
     {
         if (player == null) return;
 
-        // 1. حساب المسافة بين العدو واللاعب
-        float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+        Vector3 playerPosWithoutY = new Vector3(player.position.x, transform.position.y, player.position.z);
+        float distanceToPlayer = Vector3.Distance(transform.position, playerPosWithoutY);
 
-        // 2. إرسال قيمة المسافة للـ Animator (المتغير اللي سميناه Distance)
-        anim.SetFloat("Distance", distanceToPlayer);
-
-        // 3. التحكم بالحركة والاقتراب
-        if (distanceToPlayer > stoppingDistance)
+        if (anim != null)
         {
-            // إذا كان بعيد: يركض نحو اللاعب
-            transform.position = Vector3.MoveTowards(transform.position, player.position, runSpeed * Time.deltaTime);
+            anim.SetFloat("Distance", distanceToPlayer);
+        }
+
+        Vector3 targetPosition = new Vector3(player.position.x, transform.position.y, player.position.z);
+
+        // منطق الهجوم والحركة
+        if (distanceToPlayer <= attackDistance)
+        {
+            if (Time.time >= lastAttackTime + attackCooldown)
+            {
+                AttackPlayer();
+                lastAttackTime = Time.time;
+            }
+        }
+        else if (distanceToPlayer > attackDistance && distanceToPlayer <= stoppingDistance)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, targetPosition, walkSpeed * Time.deltaTime);
         }
         else
         {
-            // إذا صار قريب: يقترب ببطء (مع أنميشن WalkLeft)
-            transform.position = Vector3.MoveTowards(transform.position, player.position, walkSpeed * Time.deltaTime);
+            transform.position = Vector3.MoveTowards(transform.position, targetPosition, runSpeed * Time.deltaTime);
         }
 
-        // جعل العدو يواجه اللاعب دائماً
-        transform.LookAt(new Vector3(player.position.x, transform.position.y, player.position.z));
+        transform.LookAt(targetPosition);
     }
 
-    // دوال يمكنك استدعاؤها لاحقاً لتفعيل الضرب أو الموت
-    public void TriggerHit()
+    void AttackPlayer()
     {
-        anim.SetTrigger("Hit");
-    }
+        // 1. إرسال نوع الضربة للأنيماتور (0 أو 1 بالتناوب)
+        anim.SetInteger("AttackType", attackIndex);
 
-    public void TriggerDie()
-    {
-        anim.SetTrigger("Die");
-        enabled = false; // إيقاف السكريبت عند الموت
+        // 2. تفعيل تريغر الهجوم
+        anim.SetTrigger("Attack");
+
+        // 3. تبديل الدور للضربة التالية
+        attackIndex = (attackIndex + 1) % 2; 
     }
 }
