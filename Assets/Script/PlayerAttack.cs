@@ -9,6 +9,8 @@ public class PlayerAttack : MonoBehaviour
 
     [Header("Settings")]
     public float kickDuration = 0.4f; // مدة ظهور الركلة بالثواني
+    public float attackRange = 1.5f;  // مسافة ضرب العدو
+    public LayerMask enemyLayer;      // طبقة العدو (Enemy Layer) للتحقق منها
 
     private SpriteRenderer spriteRenderer;
     private bool isAttacking = false;
@@ -24,7 +26,7 @@ public class PlayerAttack : MonoBehaviour
 
     void Update()
     {
-        // زر الفأرة الأيسر للكمة (يمكن إضافة Sprite للكمة لاحقاً)
+        // زر الفأرة الأيسر للكمة
         if (Input.GetMouseButtonDown(0) && !isAttacking)
         {
             Punch();
@@ -40,7 +42,20 @@ public class PlayerAttack : MonoBehaviour
     void Punch()
     {
         Debug.Log("Punch executed!");
-        // هنا نضيف منطق الضرب أو تغيير Sprite اللكمة
+
+        // التحقق مما إذا كان العدو أمام اللاعب ضمن مسافة الضرب
+        Collider[] hitEnemies = Physics.OverlapSphere(transform.position, attackRange);
+
+        foreach (Collider enemy in hitEnemies)
+        {
+            // فحص إذا كان الكائن يحتوي على سكريبت EnemyAI
+            EnemyAI enemyAI = enemy.GetComponent<EnemyAI>();
+            if (enemyAI != null)
+            {
+                enemyAI.TakeDamage(25); // خصم 25 نقطة دم من العدو بكل لكمة
+                break; // ضرب عدو واحد لكل لكمة
+            }
+        }
     }
 
     IEnumerator PerformKick()
@@ -48,9 +63,28 @@ public class PlayerAttack : MonoBehaviour
         isAttacking = true;
         spriteRenderer.sprite = kickSprite;
 
+        // تنفيذ الضرر أثناء الركلة أيضاً
+        Collider[] hitEnemies = Physics.OverlapSphere(transform.position, attackRange);
+        foreach (Collider enemy in hitEnemies)
+        {
+            EnemyAI enemyAI = enemy.GetComponent<EnemyAI>();
+            if (enemyAI != null)
+            {
+                enemyAI.TakeDamage(25); // خصم 25 نقطة دم بالركلة
+                break;
+            }
+        }
+
         yield return new WaitForSeconds(kickDuration);
 
         spriteRenderer.sprite = defaultHandsSprite;
         isAttacking = false;
+    }
+
+    // رسم دائرة مسافة الضرب في الـ Scene للتوضيح
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
     }
 }
