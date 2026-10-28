@@ -456,8 +456,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eab8f09071d94ae409ec293b47898604, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAI
-  runSpeed: 3
-  walkSpeed: 1.5
+  runSpeed: 4
+  walkSpeed: 0.9
   stoppingDistance: 3
   attackDistance: 1.5
 --- !u!136 &289362027
