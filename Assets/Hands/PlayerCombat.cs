@@ -12,55 +12,91 @@ public class PlayerCombat : MonoBehaviour
     public float pushDuration = 0.25f;
     public float damageDelay = 0.35f;
 
-    [Header("Weapons References")]
-    public GameObject gunObject;
-    public GameObject akObject;
-    public GameObject mp5Object;
-    private GameObject currentWeaponObject = null; // السلاح الممسوك حالياً
+    [Header("Hands & Weapons References")]
+    public GameObject bareHandsObject; 
+    public GameObject[] weapons; // [0] Pistol, [1] AK, [2] MP5
+    public bool[] hasWeapon; 
+    private int currentWeaponIndex = 0; 
 
-    // متغيرات لتحديد السلاح القريب من اللاعب
-    private GameObject nearbyWeapon;
-    private string nearbyWeaponType;
+    [Header("UI Prompt")]
+    public GameObject promptTextObject; 
+    public float pickupRange = 3f; 
+    private GameObject nearbyWeapon; 
+    private int nearbyWeaponIndex = -1;
 
     void Start()
     {
         anim = GetComponent<Animator>();
         if (anim == null) anim = GetComponentInChildren<Animator>();
-        HideAllWeapons();
+
+        if (hasWeapon == null || hasWeapon.Length != weapons.Length)
+        {
+            hasWeapon = new bool[weapons.Length];
+        }
+
+        if (promptTextObject != null) promptTextObject.SetActive(false);
+        SelectWeapon(0); 
     }
 
     void Update()
     {
-        // 1. اختبار مؤقت وفوري: ضغط زر E لتشغيل أنيميشن الالتقاط والتأكد من استجابة الكود
-        if (Input.GetKeyDown(KeyCode.E))
+        CheckNearbyWeapons();
+
+        // التقاط السلاح عند ضغط E (فقط لو فيه سلاح على الأرض وقريب)
+        if (Input.GetKeyDown(KeyCode.E) && nearbyWeapon != null)
         {
-            Debug.Log("تم ضغط زر E بنجاح!");
-            if (anim != null)
+            Debug.Log("تم التقاط السلاح بنجاح!");
+            if (anim != null) anim.SetTrigger("Grab");
+
+            if (nearbyWeaponIndex >= 0 && nearbyWeaponIndex < hasWeapon.Length)
             {
-                anim.SetTrigger("Grab");
+                hasWeapon[nearbyWeaponIndex] = true;
+                SelectWeapon(nearbyWeaponIndex + 1); 
             }
 
-            // إذا كان هناك سلاح قريب فعلياً، نقوم بالتقاطه أيضاً
-            if (nearbyWeapon != null)
+            // إخفاء النص وتدمير السلاح من الأرض فقط
+            if (promptTextObject != null) promptTextObject.SetActive(false);
+            
+            GameObject weaponToDestroy = nearbyWeapon;
+            nearbyWeapon = null;
+            nearbyWeaponIndex = -1;
+            
+            if (weaponToDestroy != null)
             {
-                PickUpWeapon(nearbyWeaponType);
-                Destroy(nearbyWeapon); // حذف السلاح من على الأرض
-                nearbyWeapon = null;
+                Destroy(weaponToDestroy);
             }
+            return;
         }
 
-        // 2. التحكم بالقتال أو إطلاق النار
-        if (currentWeaponObject != null)
+        // التبديل بالأرقام (1 للإيدين، 2 للمسدس، 3 للـ AK، 4 للـ MP5)
+        if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(0); 
+        if (Input.GetKeyDown(KeyCode.Alpha2) && weapons.Length > 0 && hasWeapon[0]) SelectWeapon(1);
+        if (Input.GetKeyDown(KeyCode.Alpha3) && weapons.Length > 1 && hasWeapon[1]) SelectWeapon(2);
+        if (Input.GetKeyDown(KeyCode.Alpha4) && weapons.Length > 2 && hasWeapon[2]) SelectWeapon(3);
+
+        // التبديل بعجلة الماوس
+        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        if (scroll > 0f)
+        {
+            currentWeaponIndex = (currentWeaponIndex + 1) % (weapons.Length + 1);
+            CheckAndSelectScroll();
+        }
+        else if (scroll < 0f)
+        {
+            currentWeaponIndex = (currentWeaponIndex - 1 + (weapons.Length + 1)) % (weapons.Length + 1);
+            CheckAndSelectScroll();
+        }
+
+        // الهجوم وإطلاق النار
+        if (currentWeaponIndex > 0)
         {
             if (Input.GetMouseButtonDown(0))
             {
                 if (anim != null) anim.SetTrigger("Shoot");
-                Debug.Log("إطلاق نار!");
             }
         }
         else
         {
-            // اللكم والدفع باليدين
             if (Input.GetMouseButtonDown(0))
             {
                 if (anim != null)
@@ -80,71 +116,115 @@ public class PlayerCombat : MonoBehaviour
         }
     }
 
-    // دالة لتفعيل السلاح في إيد اللاعب حسب نوعه
-    void PickUpWeapon(string type)
+    void CheckNearbyWeapons()
     {
-        HideAllWeapons();
+        Collider[] hits = Physics.OverlapSphere(transform.position, pickupRange);
+        GameObject foundWeapon = null;
+        int foundIndex = -1;
 
-        if (type == "Gun" && gunObject != null)
+        foreach (Collider col in hits)
         {
-            gunObject.SetActive(true);
-            currentWeaponObject = gunObject;
-        }
-        else if (type == "AK" && akObject != null)
-        {
-            akObject.SetActive(true);
-            currentWeaponObject = akObject;
-        }
-        else if (type == "MP5" && mp5Object != null)
-        {
-            mp5Object.SetActive(true);
-            currentWeaponObject = mp5Object;
+            // تأكد أن الكائن ليس جزءاً من الأسلحة التي يحملها اللاعب في يده
+            bool isHeldWeapon = false;
+            foreach (GameObject heldWp in weapons)
+            {
+                if (heldWp != null && (col.gameObject == heldWp || col.transform.IsChildOf(heldWp.transform)))
+                {
+                    isHeldWeapon = true;
+                    break;
+                }
+            }
+
+            if (isHeldWeapon) continue; // تخطي سلاح اليد لمنع حذفه بالخطأ
+
+            if (col.CompareTag("Gun"))
+            {
+                foundWeapon = col.gameObject;
+                foundIndex = 0; 
+                break;
+            }
+            else if (col.CompareTag("AK"))
+            {
+                foundWeapon = col.gameObject;
+                foundIndex = 1; 
+                break;
+            }
+            else if (col.CompareTag("MP5"))
+            {
+                foundWeapon = col.gameObject;
+                foundIndex = 2; 
+                break;
+            }
         }
 
-        Debug.Log("تم التقاط السلاح وتفعيله بنجاح!");
-    }
-
-    void HideAllWeapons()
-    {
-        if (gunObject != null) gunObject.SetActive(false);
-        if (akObject != null) akObject.SetActive(false);
-        if (mp5Object != null) mp5Object.SetActive(false);
-        currentWeaponObject = null;
-    }
-
-    // مراقبة دخول السلاح في نطاق اللاعب
-    void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Gun"))
+        if (foundWeapon != null)
         {
-            nearbyWeapon = other.gameObject;
-            nearbyWeaponType = "Gun";
-            Debug.Log("اقتربت من سلاح Gun - اضغط E لالتقاطه");
+            nearbyWeapon = foundWeapon;
+            nearbyWeaponIndex = foundIndex;
+            if (promptTextObject != null) promptTextObject.SetActive(true);
         }
-        else if (other.CompareTag("AK"))
-        {
-            nearbyWeapon = other.gameObject;
-            nearbyWeaponType = "AK";
-            Debug.Log("اقتربت من سلاح AK - اضغط E لالتقاطه");
-        }
-        else if (other.CompareTag("MP5"))
-        {
-            nearbyWeapon = other.gameObject;
-            nearbyWeaponType = "MP5";
-            Debug.Log("اقتربت من سلاح MP5 - اضغط E لالتقاطه");
-        }
-    }
-
-    void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Gun") || other.CompareTag("AK") || other.CompareTag("MP5"))
+        else
         {
             nearbyWeapon = null;
-            nearbyWeaponType = "";
+            nearbyWeaponIndex = -1;
+            if (promptTextObject != null) promptTextObject.SetActive(false);
         }
     }
 
-    // دوال الضربة والدفع
+    void SelectWeapon(int index)
+    {
+        currentWeaponIndex = index;
+
+        if (index == 0)
+        {
+            if (bareHandsObject != null) bareHandsObject.SetActive(true);
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                if (weapons[i] != null) weapons[i].SetActive(false);
+            }
+        }
+        else
+        {
+            if (bareHandsObject != null) bareHandsObject.SetActive(false);
+
+            int weaponArrayIndex = index - 1;
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                if (weapons[i] != null)
+                {
+                    if (i == weaponArrayIndex && hasWeapon[i])
+                    {
+                        weapons[i].SetActive(true);
+                    }
+                    else
+                    {
+                        weapons[i].SetActive(false);
+                    }
+                }
+            }
+        }
+    }
+
+    void CheckAndSelectScroll()
+    {
+        if (currentWeaponIndex == 0)
+        {
+            SelectWeapon(0);
+        }
+        else
+        {
+            if (hasWeapon[currentWeaponIndex - 1])
+            {
+                SelectWeapon(currentWeaponIndex);
+            }
+            else
+            {
+                currentWeaponIndex = 0;
+                SelectWeapon(0);
+            }
+        }
+    }
+
     void DealDamageToEnemy()
     {
         Collider[] hitEnemies = Physics.OverlapSphere(transform.position, attackRange);
@@ -190,5 +270,7 @@ public class PlayerCombat : MonoBehaviour
     {
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, attackRange);
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, pickupRange);
     }
 }
