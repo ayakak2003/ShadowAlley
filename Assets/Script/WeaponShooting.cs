@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using TMPro;
 
 public class WeaponShooting : MonoBehaviour
 {
@@ -15,12 +16,16 @@ public class WeaponShooting : MonoBehaviour
     public float reloadTime = 1.5f;
     private bool isReloading = false;
 
+    [Header("UI Ammo Display")]
+    public GameObject ammoUIParent;      // الكائن الرئيسي للواجهة (النص + الأيقونة)
+    public TextMeshProUGUI ammoText;     // نص عرض الرقم
+
     [Header("Audio Settings")]
     public AudioSource audioSource;
-    [Range(0f, 1f)] public float soundVolume = 0.5f; // التحكم بمستوى الصوت
-    public AudioClip shootSound;     // صوت إطلاق النار (طخ)
-    public AudioClip reloadSound;    // صوت إعادة التعبئة
-    public AudioClip equipSound;     // صوت مسك السلاح
+    [Range(0f, 1f)] public float soundVolume = 0.5f;
+    public AudioClip shootSound;     
+    public AudioClip reloadSound;    
+    public AudioClip equipSound;     
 
     [Header("Muzzle Flash")]
     public GameObject flashObjectA;
@@ -37,20 +42,32 @@ public class WeaponShooting : MonoBehaviour
     private Coroutine recoilRoutine;
     private Coroutine reloadRoutine;
 
+    void OnEnable()
+    {
+        if (ammoUIParent != null)
+            ammoUIParent.SetActive(true);
+
+        currentAmmo = maxAmmo;
+        UpdateAmmoUI();
+    }
+
+    void OnDisable()
+    {
+        if (ammoUIParent != null)
+            ammoUIParent.SetActive(false);
+    }
+
     void Start()
     {
         currentAmmo = maxAmmo;
+        UpdateAmmoUI();
 
         if (weaponModel != null)
             originalWeaponPos = weaponModel.localPosition;
 
-        if (flashObjectA != null)
-            flashObjectA.SetActive(false);
+        if (flashObjectA != null) flashObjectA.SetActive(false);
+        if (flashObjectB != null) flashObjectB.SetActive(false);
 
-        if (flashObjectB != null)
-            flashObjectB.SetActive(false);
-
-        // تشغيل صوت مسك السلاح
         if (audioSource != null && equipSound != null)
         {
             audioSource.PlayOneShot(equipSound, soundVolume);
@@ -82,33 +99,26 @@ public class WeaponShooting : MonoBehaviour
 
     void Shoot()
     {
-        currentAmmo--;
+        currentAmmo--;       
+        UpdateAmmoUI();      
 
-        // تشغيل صوت الطخ
         if (audioSource != null && shootSound != null)
         {
             audioSource.PlayOneShot(shootSound, soundVolume);
         }
 
-        // اختيار ومضة بالتناوب
         GameObject selectedFlash = useFlashA ? flashObjectA : flashObjectB;
         useFlashA = !useFlashA;
 
-        // تشغيل الوميض
         if (selectedFlash != null)
         {
-            if (flashRoutine != null)
-                StopCoroutine(flashRoutine);
-
+            if (flashRoutine != null) StopCoroutine(flashRoutine);
             flashRoutine = StartCoroutine(ShowFlash(selectedFlash));
         }
 
-        // ارتداد السلاح
         if (weaponModel != null)
         {
-            if (recoilRoutine != null)
-                StopCoroutine(recoilRoutine);
-
+            if (recoilRoutine != null) StopCoroutine(recoilRoutine);
             recoilRoutine = StartCoroutine(DoRecoil());
         }
     }
@@ -125,7 +135,6 @@ public class WeaponShooting : MonoBehaviour
     {
         isReloading = true;
 
-        // تشغيل صوت الريلود
         if (audioSource != null && reloadSound != null)
         {
             audioSource.PlayOneShot(reloadSound, soundVolume);
@@ -151,41 +160,41 @@ public class WeaponShooting : MonoBehaviour
 
         weaponModel.localPosition = originalWeaponPos;
 
-        currentAmmo = maxAmmo;
+        currentAmmo = maxAmmo; 
+        UpdateAmmoUI();
         isReloading = false;
+    }
+
+    void UpdateAmmoUI()
+    {
+        if (ammoText != null)
+        {
+            ammoText.text = currentAmmo.ToString();
+        }
     }
 
     IEnumerator ShowFlash(GameObject flash)
     {
-        if (flashObjectA != null)
-            flashObjectA.SetActive(false);
+        if (flashObjectA != null) flashObjectA.SetActive(false);
+        if (flashObjectB != null) flashObjectB.SetActive(false);
 
-        if (flashObjectB != null)
-            flashObjectB.SetActive(false);
-
-        if (flash == null)
-            yield break;
+        if (flash == null) yield break;
 
         flash.SetActive(true);
-
         yield return new WaitForSeconds(flashDuration);
 
-        if (flash != null)
-            flash.SetActive(false);
-
+        if (flash != null) flash.SetActive(false);
         flashRoutine = null;
     }
 
     IEnumerator DoRecoil()
     {
         weaponModel.localPosition = originalWeaponPos;
-
         Vector3 recoilPos = originalWeaponPos - new Vector3(0, 0, recoilBackAmount);
         weaponModel.localPosition = recoilPos;
 
         yield return new WaitForSeconds(0.05f);
 
-        // تم تصحيح الخطأ هنا وتأكيد التحقق من الـ weaponModel بكل سلامة
         if (weaponModel != null)
             weaponModel.localPosition = originalWeaponPos;
 
