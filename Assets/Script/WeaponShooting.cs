@@ -9,6 +9,8 @@ public class WeaponShooting : MonoBehaviour
     public KeyCode reloadKey = KeyCode.R;
     public float fireRate = 0.15f;
     private float nextFireTime = 0f;
+    public float fireRange = 100f;   // مدى رصاصة السلاح
+    public int damageAmount = 25;    // مقدار الضرر للعدو
 
     [Header("Ammo Settings")]
     public int maxAmmo = 30;
@@ -23,9 +25,9 @@ public class WeaponShooting : MonoBehaviour
     [Header("Audio Settings")]
     public AudioSource audioSource;
     [Range(0f, 1f)] public float soundVolume = 0.5f;
-    public AudioClip shootSound;     
+    public AudioClip shootSound;    
     public AudioClip reloadSound;    
-    public AudioClip equipSound;     
+    public AudioClip equipSound;    
 
     [Header("Muzzle Flash")]
     public GameObject flashObjectA;
@@ -120,6 +122,20 @@ public class WeaponShooting : MonoBehaviour
         {
             if (recoilRoutine != null) StopCoroutine(recoilRoutine);
             recoilRoutine = StartCoroutine(DoRecoil());
+        }
+
+        // --- نظام إطلاق النار وإصابة العدو ---
+        RaycastHit hit;
+        if (Physics.Raycast(Camera.main.transform.position, Camera.main.transform.forward, out hit, fireRange))
+        {
+            Debug.Log("أصاب الشعاع كائن: " + hit.transform.name);
+
+            BlackEnemy enemy = hit.transform.GetComponent<BlackEnemy>();
+            if (enemy != null)
+            {
+                // إرسال الضرر للعدو عبر دالة TakeDamage
+                enemy.TakeDamage(damageAmount);
+            }
         }
     }
 

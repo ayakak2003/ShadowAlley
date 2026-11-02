@@ -7,6 +7,7 @@ TagManager:
   - AK
   - MP5
   - Gun
+  - ChainSaw
   layers:
   - Default
   - TransparentFX
