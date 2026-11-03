@@ -5,7 +5,7 @@ public class MainMenuManager : MonoBehaviour
 {
     public void PlayGame()
     {
-        SceneManager.LoadScene("GameScene"); // اكتب اسم مشهد اللعبة تماماً كما سميته
+        SceneManager.LoadScene("SampleScene"); // تم تغيير الاسم ليطابق القائمة
     }
 
     public void QuitGame()
