@@ -25,9 +25,9 @@ public class WeaponShooting : MonoBehaviour
     [Header("Audio Settings")]
     public AudioSource audioSource;
     [Range(0f, 1f)] public float soundVolume = 0.5f;
-    public AudioClip shootSound;    
-    public AudioClip reloadSound;    
-    public AudioClip equipSound;    
+    public AudioClip shootSound;
+    public AudioClip reloadSound;
+    public AudioClip equipSound;
 
     [Header("Muzzle Flash")]
     public GameObject flashObjectA;
@@ -44,6 +44,11 @@ public class WeaponShooting : MonoBehaviour
     private Coroutine recoilRoutine;
     private Coroutine reloadRoutine;
 
+    [Header("Bullet Tracer (Line Renderer)")]
+    public LineRenderer bulletLineRenderer; // اسحب الـ Line Renderer هنا
+    public Transform bulletSpawnPoint;      // نقطة خروج الطلقة من السلاح (لو مش موجودة، اسحب الـ BulletSpawn أو الكاميرا)
+    public float tracerDuration = 0.05f;    // مدة ظهور الخط
+
     void OnEnable()
     {
         if (ammoUIParent != null)
@@ -57,6 +62,9 @@ public class WeaponShooting : MonoBehaviour
     {
         if (ammoUIParent != null)
             ammoUIParent.SetActive(false);
+
+        if (bulletLineRenderer != null)
+            bulletLineRenderer.enabled = false;
     }
 
     void Start()
@@ -69,6 +77,9 @@ public class WeaponShooting : MonoBehaviour
 
         if (flashObjectA != null) flashObjectA.SetActive(false);
         if (flashObjectB != null) flashObjectB.SetActive(false);
+
+        if (bulletLineRenderer != null)
+            bulletLineRenderer.enabled = false;
 
         if (audioSource != null && equipSound != null)
         {
@@ -101,8 +112,8 @@ public class WeaponShooting : MonoBehaviour
 
     void Shoot()
     {
-        currentAmmo--;       
-        UpdateAmmoUI();      
+        currentAmmo--;
+        UpdateAmmoUI();
 
         if (audioSource != null && shootSound != null)
         {
@@ -124,19 +135,43 @@ public class WeaponShooting : MonoBehaviour
             recoilRoutine = StartCoroutine(DoRecoil());
         }
 
-        // --- نظام إطلاق النار وإصابة العدو ---
+        // --- نظام إطلاق النار وإصابة العدو مع رسم الخط (Line Renderer) ---
+        Vector3 rayOrigin = Camera.main.transform.position;
+        Vector3 rayDirection = Camera.main.transform.forward;
+
+        Vector3 hitEndPoint = rayOrigin + (rayDirection * fireRange);
+
         RaycastHit hit;
-        if (Physics.Raycast(Camera.main.transform.position, Camera.main.transform.forward, out hit, fireRange))
+        if (Physics.Raycast(rayOrigin, rayDirection, out hit, fireRange))
         {
             Debug.Log("أصاب الشعاع كائن: " + hit.transform.name);
+            hitEndPoint = hit.point; // نقطة الاصطدام الفعلية
 
             BlackEnemy enemy = hit.transform.GetComponent<BlackEnemy>();
             if (enemy != null)
             {
-                // إرسال الضرر للعدو عبر دالة TakeDamage
                 enemy.TakeDamage(damageAmount);
             }
         }
+
+        // تشغيل خط الطلقة
+        if (bulletLineRenderer != null)
+        {
+            Vector3 startPos = bulletSpawnPoint != null ? bulletSpawnPoint.position : rayOrigin;
+            StartCoroutine(ShowBulletTracer(startPos, hitEndPoint));
+        }
+    }
+
+    IEnumerator ShowBulletTracer(Vector3 startPoint, Vector3 endPoint)
+    {
+        bulletLineRenderer.enabled = true;
+        bulletLineRenderer.positionCount = 2;
+        bulletLineRenderer.SetPosition(0, startPoint);
+        bulletLineRenderer.SetPosition(1, endPoint);
+
+        yield return new WaitForSeconds(tracerDuration);
+
+        bulletLineRenderer.enabled = false;
     }
 
     void StartReload()
@@ -176,7 +211,7 @@ public class WeaponShooting : MonoBehaviour
 
         weaponModel.localPosition = originalWeaponPos;
 
-        currentAmmo = maxAmmo; 
+        currentAmmo = maxAmmo;
         UpdateAmmoUI();
         isReloading = false;
     }
