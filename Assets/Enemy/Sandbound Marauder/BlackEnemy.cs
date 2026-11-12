@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections; // مكتبة الكوروتين للإيقاف المؤقت
 
 public class BlackEnemy : MonoBehaviour
 {
@@ -6,16 +7,16 @@ public class BlackEnemy : MonoBehaviour
     private Transform player;
 
     [Header("Movement & Attack Settings")]
-    public float runSpeed = 3.5f;        // سرعة ركض العدو الأسود
+    public float runSpeed = 3.5f;          
     public float stoppingDistance = 2.5f;
-    public float attackDistance = 1.5f;   // مسافة الهجوم
+    public float attackDistance = 1.5f;    
 
     private float attackCooldown = 2.2f;
     private float lastAttackTime;
-    private int comboStep = 0;           // للتبديل بين Hit1 و Hit2
+    private int comboStep = 0;             
 
     [Header("Health & Combat Settings")]
-    public int maxHealth = 120;          // دم العدو الأسود
+    public int maxHealth = 120;            
     private int currentHealth;
     private bool isDead = false;
 
@@ -29,7 +30,6 @@ public class BlackEnemy : MonoBehaviour
 
         currentHealth = maxHealth;
 
-        // البحث عن اللاعب باللعبة تلقائياً
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
@@ -44,7 +44,6 @@ public class BlackEnemy : MonoBehaviour
         Vector3 playerPosWithoutY = new Vector3(player.position.x, transform.position.y, player.position.z);
         float distanceToPlayer = Vector3.Distance(transform.position, playerPosWithoutY);
 
-        // إرسال المسافة للأنيماتور (لتشغيل الـ IdleBrething أو الـ Run)
         if (anim != null)
         {
             anim.SetFloat("Distance", distanceToPlayer);
@@ -52,10 +51,8 @@ public class BlackEnemy : MonoBehaviour
 
         Vector3 targetPosition = new Vector3(player.position.x, transform.position.y, player.position.z);
 
-        // منطق الحركة والهجوم
         if (distanceToPlayer <= attackDistance)
         {
-            // إذا وصل قرب اللاعب، يبدأ بالهجوم
             if (Time.time >= lastAttackTime + attackCooldown)
             {
                 AttackPlayer();
@@ -64,11 +61,9 @@ public class BlackEnemy : MonoBehaviour
         }
         else
         {
-            // الركض نحو اللاعب باستخدام أنيميشن Run
             transform.position = Vector3.MoveTowards(transform.position, targetPosition, runSpeed * Time.deltaTime);
         }
 
-        // جعل العدو يواجه اللاعب دائماً
         transform.LookAt(targetPosition);
     }
 
@@ -76,7 +71,6 @@ public class BlackEnemy : MonoBehaviour
     {
         if (anim == null) return;
 
-        // تبديل ذكي بين Hit1 و Hit2
         if (comboStep == 0)
         {
             anim.ResetTrigger("Hit2");
@@ -91,9 +85,32 @@ public class BlackEnemy : MonoBehaviour
             comboStep = 0;
             Debug.Log("العدو الأسود يضرب بـ Hit2");
         }
+
+        // تأخير دمج اللاعب بمقدار 0.75 ثانية (0.5 السابقة + 0.25 الجديدة) لتتزامن مع ضربة السيف بدقة
+        StartCoroutine(ApplyDamageWithDelay(0.75f));
     }
 
-    // دالة تلقي الضرر من اللاعب
+    // كوروتين لتأخير دمج اللاعب حتى تصل يد العدو/السيف إليه تماماً
+    IEnumerator ApplyDamageWithDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        if (player != null && !isDead)
+        {
+            float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+            // نتأكد أن اللاعب ما زال قريباً ولم يهرب خلال هذه المدة
+            if (distanceToPlayer <= attackDistance + 0.6f)
+            {
+                PlayerHUDManager hudManager = FindObjectOfType<PlayerHUDManager>();
+                if (hudManager != null)
+                {
+                    hudManager.TakeDamage(15f); // مقدار الضرر
+                    Debug.Log("العدو الأسود أصاب اللاعب عبر الكود بنجاح!");
+                }
+            }
+        }
+    }
+
     public void TakeDamage(int damage)
     {
         if (isDead) return;
@@ -107,7 +124,6 @@ public class BlackEnemy : MonoBehaviour
         }
         else
         {
-            // تشغيل أنيميشن تلقي الضربة TakenDamge
             if (anim != null)
             {
                 anim.ResetTrigger("TakenDamge");
@@ -123,27 +139,23 @@ public class BlackEnemy : MonoBehaviour
 
         Debug.Log("مات العدو الأسود!");
 
-        // تشغيل أنيميشن الموت بالاسم الصحيح Diying
         if (anim != null)
         {
             anim.SetTrigger("Diying");
         }
 
-        // إيقاف الـ Colliders عشان اللاعب يبطل يتفاعل معه
         Collider[] colliders = GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders)
         {
             col.enabled = false;
         }
 
-        // إيقاف الـ Rigidbody إن وجد
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
             rb.isKinematic = true;
         }
 
-        // تدمير الكائن بعد 3 ثواني (عشان يلحق يخلص أنيميشن الموت)
         Destroy(gameObject, 3f);
     }
 }

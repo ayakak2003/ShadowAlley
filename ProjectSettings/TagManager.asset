@@ -8,6 +8,7 @@ TagManager:
   - MP5
   - Gun
   - ChainSaw
+  - EnmyAI
   layers:
   - Default
   - TransparentFX

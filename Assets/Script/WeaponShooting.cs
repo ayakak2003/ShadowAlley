@@ -46,7 +46,7 @@ public class WeaponShooting : MonoBehaviour
 
     [Header("Bullet Tracer (Line Renderer)")]
     public LineRenderer bulletLineRenderer; // اسحب الـ Line Renderer هنا
-    public Transform bulletSpawnPoint;      // نقطة خروج الطلقة من السلاح (لو مش موجودة، اسحب الـ BulletSpawn أو الكاميرا)
+    public Transform bulletSpawnPoint;      // نقطة خروج الطلقة من السلاح
     public float tracerDuration = 0.05f;    // مدة ظهور الخط
 
     void OnEnable()
@@ -135,7 +135,7 @@ public class WeaponShooting : MonoBehaviour
             recoilRoutine = StartCoroutine(DoRecoil());
         }
 
-        // --- نظام إطلاق النار وإصابة العدو مع رسم الخط (Line Renderer) ---
+        // --- نظام إطلاق النار وإصابة العدو مع دعم كلا نوعي الأعداء ---
         Vector3 rayOrigin = Camera.main.transform.position;
         Vector3 rayDirection = Camera.main.transform.forward;
 
@@ -147,10 +147,18 @@ public class WeaponShooting : MonoBehaviour
             Debug.Log("أصاب الشعاع كائن: " + hit.transform.name);
             hitEndPoint = hit.point; // نقطة الاصطدام الفعلية
 
-            BlackEnemy enemy = hit.transform.GetComponent<BlackEnemy>();
-            if (enemy != null)
+            // فحص وتطبيق الضرر على BlackEnemy
+            BlackEnemy blackEnemy = hit.transform.GetComponent<BlackEnemy>();
+            if (blackEnemy != null)
             {
-                enemy.TakeDamage(damageAmount);
+                blackEnemy.TakeDamage(damageAmount);
+            }
+
+            // فحص وتطبيق الضرر على EnemyAI
+            EnemyAI enemyAI = hit.transform.GetComponent<EnemyAI>();
+            if (enemyAI != null)
+            {
+                enemyAI.TakeDamage(damageAmount);
             }
         }
 

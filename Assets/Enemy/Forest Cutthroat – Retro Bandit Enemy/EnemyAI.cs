@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections; // مكتبة الكوروتين لتأخير دمج اللاعب
 
 public class EnemyAI : MonoBehaviour
 {
@@ -39,7 +40,6 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
-        // إذا مات العدو، أوقف بالكامل أي كود حركة أو هجوم
         if (isDead) return;
 
         if (player == null) return;
@@ -54,7 +54,6 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 targetPosition = new Vector3(player.position.x, transform.position.y, player.position.z);
 
-        // منطق الحركة والهجوم
         if (distanceToPlayer <= attackDistance)
         {
             if (Time.time >= lastAttackTime + attackCooldown)
@@ -77,17 +76,54 @@ public class EnemyAI : MonoBehaviour
 
     void AttackPlayer()
     {
+        if (anim == null) return;
+
         anim.SetInteger("AttackType", attackIndex);
         anim.SetTrigger("Attack");
+        Debug.Log("العدو يهاجم بـ AttackType: " + attackIndex);
+        
         attackIndex = (attackIndex + 1) % 2;
+
+        // تأخير دمج اللاعب بمقدار 0.75 ثانية ليتزامن تماماً مع وصول ضربة العدو
+        StartCoroutine(ApplyDamageWithDelay(0.75f));
     }
 
+    IEnumerator ApplyDamageWithDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        if (player != null && !isDead)
+        {
+            float distanceToPlayer = Vector3.Distance(transform.position, player.position);
+            if (distanceToPlayer <= attackDistance + 0.6f)
+            {
+                PlayerHUDManager hudManager = FindObjectOfType<PlayerHUDManager>();
+                if (hudManager != null)
+                {
+                    hudManager.TakeDamage(15f);
+                    Debug.Log("العدو أصاب اللاعب عبر الكود بنجاح ونقص الدم!");
+                }
+            }
+        }
+    }
+
+    // دوال تلقي الضرر لتتوافق مع أي سلاح (سواء كان يرسل int أو float)
     public void TakeDamage(int damage)
+    {
+        ApplyDamage(damage);
+    }
+
+    public void TakeDamage(float damage)
+    {
+        ApplyDamage(Mathf.RoundToInt(damage));
+    }
+
+    private void ApplyDamage(int damage)
     {
         if (isDead) return;
 
         currentHealth -= damage;
-        Debug.Log("تم ضرب العدو! الدم الحالي: " + currentHealth);
+        Debug.Log("تم ضرب العدو EnemyAI بنجاح! الدم الحالي: " + currentHealth);
 
         if (currentHealth <= 0)
         {
@@ -95,10 +131,9 @@ public class EnemyAI : MonoBehaviour
         }
         else
         {
-            // تفعيل أنيميشن تلقي الضربة
             if (anim != null)
             {
-                anim.ResetTrigger("TakenDamge"); // لتفادي أي تعليق بالتريغر
+                anim.ResetTrigger("TakenDamge"); 
                 anim.SetTrigger("TakenDamge");
             }
         }
@@ -109,28 +144,24 @@ public class EnemyAI : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        // تشغيل أنيميشن الموت فوراً
         if (anim != null)
         {
             anim.ResetTrigger("Dying");
             anim.SetTrigger("Dying");
         }
 
-        // إيقاف الـ Colliders عشان اللاعب يبطل يتفاعل معه
         Collider[] colliders = GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders)
         {
             col.enabled = false;
         }
 
-        // إيقاف الـ Rigidbody
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
             rb.isKinematic = true;
         }
 
-        // تدمير الكائن بعد 3 ثواني بغض النظر عن مكان اللاعب
         Destroy(gameObject, 3f);
     }
 }
