@@ -5,6 +5,7 @@ public class EnemyAI : MonoBehaviour
 {
     private Animator anim;
     private Transform player;
+    private float nextTargetTime;
 
     [Header("Movement & Attack Settings")]
     public float runSpeed = 3f;
@@ -40,6 +41,13 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
+        // Follow the nearest player (checked twice a second)
+        if (Time.time >= nextTargetTime)
+        {
+            nextTargetTime = Time.time + 0.5f;
+            player = NetworkPlayerSetup.FindNearest(transform.position);
+        }
+
         if (isDead) return;
 
         if (player == null) return;
@@ -92,7 +100,7 @@ public class EnemyAI : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
 
-        if (player != null && !isDead)
+        if (player != null && !isDead && !NetworkPlayerSetup.IsOtherPlayer(player))
         {
             float distanceToPlayer = Vector3.Distance(transform.position, player.position);
             if (distanceToPlayer <= attackDistance + 0.6f)

@@ -5,6 +5,7 @@ public class BlackEnemy : MonoBehaviour
 {
     private Animator anim;
     private Transform player;
+    private float nextTargetTime;
 
     [Header("Movement & Attack Settings")]
     public float runSpeed = 3.5f;          
@@ -39,6 +40,13 @@ public class BlackEnemy : MonoBehaviour
 
     void Update()
     {
+        // Follow the nearest player (checked twice a second)
+        if (Time.time >= nextTargetTime)
+        {
+            nextTargetTime = Time.time + 0.5f;
+            player = NetworkPlayerSetup.FindNearest(transform.position);
+        }
+
         if (isDead || player == null) return;
 
         Vector3 playerPosWithoutY = new Vector3(player.position.x, transform.position.y, player.position.z);
@@ -95,7 +103,7 @@ public class BlackEnemy : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
 
-        if (player != null && !isDead)
+        if (player != null && !isDead && !NetworkPlayerSetup.IsOtherPlayer(player))
         {
             float distanceToPlayer = Vector3.Distance(transform.position, player.position);
             // نتأكد أن اللاعب ما زال قريباً ولم يهرب خلال هذه المدة
