@@ -2088,6 +2088,83 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &289362029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 289362021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fab1679f3ef6a24aaa374024e030f07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
+  _DamageTaken: 0
+  _Dead:
+    RawValue: 0
+--- !u!114 &289362030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 289362021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 0
+  _autoAOIOverride: 1
+  ConfigFlags: 1
+  PhysicsSettings:
+    ForecastEnabled: 1
+    DebugPhysics: 0
+    GravityForecast: 2
+    MaxExtrapolationTime: 0.15
+    MinLinearDetectedError: 0.02
+    MinAngularDetectedError: 3
+    DeadzoneVelocityMode: 0
+    MaxLinearError: 0
+    MaxAngularError: 0
+    LowCorrectionProgressThreshold: 0.015
+    HighErrorSimilarityThreshold: 1
+    MaxErrorTotalTime: 0.5
+    MaxRemoteSleepIgnoreTime: 0.5
+    ErrorCorrectionType: 0
+    LinearVelCorrectionMul: 1
+    AngularVelCorrectionMul: 1
+    PositionCorrectionLerp: 0.15
+    RotationCorrectionLerp: 0.15
+    Spring: 75
+    Damper: 2
+    MinImpactfulCollisionAlignment: 0.3
+    ImpactStartCorrectionTime: 0.1
+    ImpactCorrectionTimeComplete: 0.3
+--- !u!114 &289362031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 289362021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 3457547972
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 131330
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 289362030}
+  - {fileID: 289362029}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &310128567
 GameObject:
   m_ObjectHideFlags: 0
@@ -4163,6 +4240,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e60cff0ab43ec0f4989fc79db68d54ae, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2021746714}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e60cff0ab43ec0f4989fc79db68d54ae, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2021746717}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e60cff0ab43ec0f4989fc79db68d54ae, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2021746716}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e60cff0ab43ec0f4989fc79db68d54ae, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2021746715}
   m_SourcePrefab: {fileID: 100100000, guid: e60cff0ab43ec0f4989fc79db68d54ae, type: 3}
 --- !u!1 &654346074
 GameObject:
@@ -6763,7 +6849,6 @@ MonoBehaviour:
   blood: {fileID: 1411993269}
   face: {fileID: 879316220}
   bloodAnimator: {fileID: 1411993270}
-  deathScreenUI: {fileID: 0}
   handsObject: {fileID: 1546911497}
   playerCamera: {fileID: 330585546}
   fallDuration: 1.2
@@ -10276,6 +10361,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 393c6171a1ae1ee45a10ba2bc956e277, type: 3}
       insertIndex: -1
       addedObject: {fileID: 289362028}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 393c6171a1ae1ee45a10ba2bc956e277, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 289362031}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 393c6171a1ae1ee45a10ba2bc956e277, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 289362030}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 393c6171a1ae1ee45a10ba2bc956e277, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 289362029}
   m_SourcePrefab: {fileID: 100100000, guid: 393c6171a1ae1ee45a10ba2bc956e277, type: 3}
 --- !u!1 &1300131892
 GameObject:
@@ -16109,6 +16203,83 @@ MonoBehaviour:
   stoppingDistance: 2.5
   attackDistance: 1.5
   maxHealth: 153
+--- !u!114 &2021746715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021746709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fab1679f3ef6a24aaa374024e030f07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
+  _DamageTaken: 0
+  _Dead:
+    RawValue: 0
+--- !u!114 &2021746716
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021746709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 0
+  _autoAOIOverride: 1
+  ConfigFlags: 1
+  PhysicsSettings:
+    ForecastEnabled: 1
+    DebugPhysics: 0
+    GravityForecast: 2
+    MaxExtrapolationTime: 0.15
+    MinLinearDetectedError: 0.02
+    MinAngularDetectedError: 3
+    DeadzoneVelocityMode: 0
+    MaxLinearError: 0
+    MaxAngularError: 0
+    LowCorrectionProgressThreshold: 0.015
+    HighErrorSimilarityThreshold: 1
+    MaxErrorTotalTime: 0.5
+    MaxRemoteSleepIgnoreTime: 0.5
+    ErrorCorrectionType: 0
+    LinearVelCorrectionMul: 1
+    AngularVelCorrectionMul: 1
+    PositionCorrectionLerp: 0.15
+    RotationCorrectionLerp: 0.15
+    Spring: 75
+    Damper: 2
+    MinImpactfulCollisionAlignment: 0.3
+    ImpactStartCorrectionTime: 0.1
+    ImpactCorrectionTimeComplete: 0.3
+--- !u!114 &2021746717
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2021746709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 735345747
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 131330
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 2021746716}
+  - {fileID: 2021746715}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &2025125191 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 695dd9789efa29e469be7e3f638ba564, type: 3}

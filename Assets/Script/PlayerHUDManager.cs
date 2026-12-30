@@ -142,6 +142,14 @@ public class PlayerHUDManager : MonoBehaviour
         // انتظار لحظة قصيرة بعد اكتمال السقوط
         yield return new WaitForSeconds(0.4f);
 
+        // Online: leave the room first, so the others can keep playing.
+        var runner = FindAnyObjectByType<Fusion.NetworkRunner>();
+        if (runner != null && runner.IsRunning)
+        {
+            var leaving = runner.Shutdown();
+            while (!leaving.IsCompleted) yield return null;
+        }
+
         // 3. الانتقال إلى سين الموت عبر رقم السين في الـ Build Settings (رقم 2 هو DeadScene)
         SceneManager.LoadScene(2);
     }

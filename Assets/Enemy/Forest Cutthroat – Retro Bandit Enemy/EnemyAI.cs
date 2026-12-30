@@ -6,6 +6,7 @@ public class EnemyAI : MonoBehaviour
     private Animator anim;
     private Transform player;
     private float nextTargetTime;
+    private NetworkEnemy net; // shares this enemy with the other players
 
     [Header("Movement & Attack Settings")]
     public float runSpeed = 3f;
@@ -32,6 +33,13 @@ public class EnemyAI : MonoBehaviour
 
         currentHealth = maxHealth;
 
+        net = GetComponent<NetworkEnemy>();
+        if (net != null)
+        {
+            net.Damaged += ApplyDamage;
+            net.Died += Die;
+        }
+
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
@@ -41,6 +49,8 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
+        if (net != null && !net.IsOwner) return; // only the room owner runs the AI
+
         // Follow the nearest player (checked twice a second)
         if (Time.time >= nextTargetTime)
         {
@@ -88,6 +98,7 @@ public class EnemyAI : MonoBehaviour
 
         anim.SetInteger("AttackType", attackIndex);
         anim.SetTrigger("Attack");
+        if (net != null) net.SendTrigger("Attack", attackIndex);
         Debug.Log("العدو يهاجم بـ AttackType: " + attackIndex);
         
         attackIndex = (attackIndex + 1) % 2;
@@ -100,17 +111,12 @@ public class EnemyAI : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
 
-        if (player != null && !isDead && !NetworkPlayerSetup.IsOtherPlayer(player))
+        if (player != null && !isDead)
         {
             float distanceToPlayer = Vector3.Distance(transform.position, player.position);
             if (distanceToPlayer <= attackDistance + 0.6f)
             {
-                PlayerHUDManager hudManager = FindObjectOfType<PlayerHUDManager>();
-                if (hudManager != null)
-                {
-                    hudManager.TakeDamage(15f);
-                    Debug.Log("العدو أصاب اللاعب عبر الكود بنجاح ونقص الدم!");
-                }
+                NetworkPlayerSetup.DamagePlayer(player, 15f);
             }
         }
     }
@@ -118,19 +124,29 @@ public class EnemyAI : MonoBehaviour
     // دوال تلقي الضرر لتتوافق مع أي سلاح (سواء كان يرسل int أو float)
     public void TakeDamage(int damage)
     {
+        if (net != null && !net.IsOwner)
+        {
+            if (net.IsOnline) net.Rpc_Damage(damage); // ask the room owner to apply it
+            return;
+        }
         ApplyDamage(damage);
     }
 
     public void TakeDamage(float damage)
     {
-        ApplyDamage(Mathf.RoundToInt(damage));
+        TakeDamage(Mathf.RoundToInt(damage));
     }
 
     private void ApplyDamage(int damage)
     {
         if (isDead) return;
 
-        currentHealth -= damage;
+        if (net != null && net.IsOnline)
+        {
+            net.DamageTaken += damage;
+            currentHealth = maxHealth - net.DamageTaken;
+        }
+        else currentHealth -= damage;
         Debug.Log("تم ضرب العدو EnemyAI بنجاح! الدم الحالي: " + currentHealth);
 
         if (currentHealth <= 0)
@@ -143,6 +159,7 @@ public class EnemyAI : MonoBehaviour
             {
                 anim.ResetTrigger("TakenDamge"); 
                 anim.SetTrigger("TakenDamge");
+                if (net != null) net.SendTrigger("TakenDamge");
             }
         }
     }
@@ -170,6 +187,7 @@ public class EnemyAI : MonoBehaviour
             rb.isKinematic = true;
         }
 
-        Destroy(gameObject, 3f);
+        if (net == null || !net.IsOnline) Destroy(gameObject, 3f);
+        else if (net.HasStateAuthority) net.MarkDead(3f); // removes it for everyone
     }
 }

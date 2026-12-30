@@ -17,6 +17,7 @@ public class PlayerCombat : MonoBehaviour
     public GameObject[] weapons; // [0] Pistol, [1] AK, [2] MP5
     public bool[] hasWeapon; 
     private int currentWeaponIndex = 0; 
+    public int CurrentWeapon => currentWeaponIndex; // 0 = hands
 
     [Header("UI Prompt")]
     public GameObject promptTextObject; 
@@ -257,6 +258,15 @@ public class PlayerCombat : MonoBehaviour
         if (enemyTransform == null) yield break;
         Vector3 pushDir = (enemyTransform.position - transform.position).normalized;
         pushDir.y = 0;
+
+        // Online, the room owner moves the enemy.
+        NetworkEnemy net = enemyTransform.GetComponent<NetworkEnemy>();
+        if (net != null && !net.IsOwner)
+        {
+            if (net.IsOnline) net.Rpc_Push(pushDir, pushPower, pushDuration);
+            yield break;
+        }
+
         while (elapsed < pushDuration)
         {
             if (enemyTransform == null) yield break;

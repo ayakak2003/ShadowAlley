@@ -4,8 +4,13 @@ using UnityEngine;
 // Goes on Player.prefab. Each person controls only their own player.
 public class NetworkPlayerSetup : NetworkBehaviour
 {
+    [Networked, OnChangedRender(nameof(ShowWeapon))] int Weapon { get; set; }
+
+    PlayerCombat myCombat;
+
     public override void Spawned()
     {
+        myCombat = GetComponentInChildren<PlayerCombat>(true);
         if (HasStateAuthority) SetupMine();
         else SetupOther();
     }
@@ -57,14 +62,21 @@ public class NetworkPlayerSetup : NetworkBehaviour
         var body = GetComponent<Rigidbody>();
         if (body != null) body.isKinematic = true;
 
-        // Held weapons are not synced yet, so show bare hands.
-        var combat = GetComponentInChildren<PlayerCombat>(true);
-        if (combat != null)
-        {
-            foreach (var weapon in combat.weapons)
-                if (weapon != null) weapon.SetActive(false);
-            if (combat.bareHandsObject != null) combat.bareHandsObject.SetActive(true);
-        }
+        ShowWeapon();
+    }
+
+    public override void FixedUpdateNetwork()
+    {
+        if (HasStateAuthority && myCombat != null) Weapon = myCombat.CurrentWeapon;
+    }
+
+    // Show the weapon another player is holding.
+    void ShowWeapon()
+    {
+        if (HasStateAuthority || myCombat == null) return;
+        for (int i = 0; i < myCombat.weapons.Length; i++)
+            if (myCombat.weapons[i] != null) myCombat.weapons[i].SetActive(i == Weapon - 1);
+        if (myCombat.bareHandsObject != null) myCombat.bareHandsObject.SetActive(Weapon == 0);
     }
 
     void Off<T>() where T : UnityEngine.Behaviour
@@ -85,9 +97,20 @@ public class NetworkPlayerSetup : NetworkBehaviour
         return best;
     }
 
-    public static bool IsOtherPlayer(Transform target)
+    // Used by enemies. The damage is applied in the game of the player who was hit.
+    public static void DamagePlayer(Transform target, float amount)
     {
-        var obj = target.GetComponent<NetworkObject>();
-        return obj != null && obj.IsValid && !obj.HasStateAuthority;
+        var player = target.GetComponent<NetworkPlayerSetup>();
+        if (player != null && player.Object != null && player.Object.IsValid) player.Rpc_TakeDamage(amount);
+        else DamageMyHud(amount);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    void Rpc_TakeDamage(float amount) { DamageMyHud(amount); }
+
+    static void DamageMyHud(float amount)
+    {
+        var hud = FindAnyObjectByType<PlayerHUDManager>();
+        if (hud != null) hud.TakeDamage(amount);
     }
 }
