@@ -534,6 +534,7 @@ GameObject:
   - component: {fileID: 7190487256361833881}
   - component: {fileID: 2427718000992725338}
   - component: {fileID: 6991344768655668759}
+  - component: {fileID: 6210253455167000777}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -669,6 +670,7 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 6991344768655668759}
+  - {fileID: 6210253455167000777}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &6991344768655668759
 MonoBehaviour:
@@ -686,7 +688,7 @@ MonoBehaviour:
   SyncScale: 0
   SyncParent: 0
   _autoAOIOverride: 1
-  ConfigFlags: 0
+  ConfigFlags: 1
   PhysicsSettings:
     ForecastEnabled: 1
     DebugPhysics: 0
@@ -711,6 +713,18 @@ MonoBehaviour:
     MinImpactfulCollisionAlignment: 0.3
     ImpactStartCorrectionTime: 0.1
     ImpactCorrectionTimeComplete: 0.3
+--- !u!114 &6210253455167000777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1761128783625604139}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5f0f4f85c67e694f897b324606254c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayerSetup
 --- !u!1 &1973033638805367254
 GameObject:
   m_ObjectHideFlags: 0

@@ -13,6 +13,12 @@ public class NetworkPlayerSetup : NetworkBehaviour
     // My player: keep the controls on and connect the HUD in the scene to it.
     void SetupMine()
     {
+        // CharacterController already handles gravity. Stop the Rigidbody from also pulling
+        // the player through the thin floor or tipping it over.
+        var body = GetComponent<Rigidbody>();
+        if (body != null)
+            body.constraints = RigidbodyConstraints.FreezeRotation | RigidbodyConstraints.FreezePositionY;
+
         var combat = GetComponentInChildren<PlayerCombat>(true);
         var look = GetComponentInChildren<SimpleLookPrompt>(true);
 

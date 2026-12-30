@@ -24,9 +24,28 @@ public class PlayerSpawner : SimulationBehaviour, ISceneLoadDone
             if (old.GetComponent<FirstPersonController>() != null && old.GetComponent<NetworkObject>() == null)
                 old.SetActive(false);
 
-        Vector2 offset = Random.insideUnitCircle * spawnRadius;
-        Vector3 position = spawnCenter + new Vector3(offset.x, 0f, offset.y);
+        Vector3 position = FindSpawnPoint();
         NetworkObject player = Runner.Spawn(playerPrefab, position, Quaternion.identity, Runner.LocalPlayer);
         Runner.SetPlayerObject(Runner.LocalPlayer, player);
+    }
+
+    // Pick a random free place that has floor under it, so nobody falls out of the map.
+    Vector3 FindSpawnPoint()
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            Vector2 offset = Random.insideUnitCircle * spawnRadius;
+            Vector3 from = spawnCenter + new Vector3(offset.x, 0f, offset.y);
+            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            if (hit.normal.y < 0.7f || hit.collider.GetComponentInParent<NetworkObject>() != null) continue;
+
+            // The player is 2 m tall with its pivot in the middle.
+            Vector3 p = hit.point + Vector3.up * 1.1f;
+            if (Physics.CheckCapsule(p + Vector3.up * 0.5f, p - Vector3.up * 0.5f, 0.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            return p;
+        }
+
+        Debug.LogWarning("PlayerSpawner: no free floor near " + spawnCenter + ". Change Spawn Center on the NetworkRunner prefab.");
+        return spawnCenter;
     }
 }
